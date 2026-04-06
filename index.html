@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>🇮🇹 2026 意大利浪漫之旅</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+html{font-size:16px!important}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f5;color:#222;height:100vh;overflow:hidden}
+.hdr{background:linear-gradient(135deg,#1a4d35,#2d7a52);color:#fff;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.hdr h1{font-size:16px;font-weight:700}
+.hdr-sub{font-size:12px;opacity:.8;margin-top:2px}
+.hdr-right{text-align:right;font-size:12px;opacity:.8}
+.wrap{display:flex;height:calc(100vh - 56px)}
+.sb{width:400px;min-width:360px;display:flex;flex-direction:column;background:#fff;border-right:1px solid #e0e0e0;flex-shrink:0;overflow:hidden}
+.day-tabs{display:flex;overflow-x:auto;background:#f7f7f7;border-bottom:1px solid #e8e8e8;padding:8px 12px;gap:6px;flex-shrink:0;scrollbar-width:none}
+.day-tabs::-webkit-scrollbar{display:none}
+.dtab{flex-shrink:0;padding:6px 13px;border-radius:16px;font-size:13px;font-weight:600;cursor:pointer;border:1.5px solid #e0e0e0;transition:all .15s;white-space:nowrap;color:#555;background:#fff;min-height:32px;display:flex;align-items:center}
+.dtab.active{color:#fff;border-color:transparent}
+.sb-search{padding:8px 12px;border-bottom:1px solid #eee;flex-shrink:0}
+.sb-search input{width:100%;padding:8px 14px;border:1.5px solid #e0e0e0;border-radius:20px;font-size:14px;outline:none;background:#f9f9f9;height:36px}
+.sb-search input:focus{border-color:#2d7a52;background:#fff}
+.day-summary{padding:8px 12px;background:#f6fdf8;border-bottom:1px solid #e0ede4;font-size:13px;color:#2d7a52;font-weight:600;flex-shrink:0;display:flex;justify-content:space-between;align-items:center}
+.add-btn{padding:0 14px;background:#2d7a52;color:#fff;border:none;border-radius:12px;font-size:13px;cursor:pointer;font-weight:600;height:32px;display:flex;align-items:center}
+.add-btn:hover{background:#1a4d35}
+.place-list{flex:1;overflow-y:auto;padding:4px 0}
+
+/* place item */
+.place-item{display:flex;align-items:flex-start;padding:12px 14px;gap:10px;cursor:pointer;transition:background .12s;border-bottom:1px solid #f3f3f3;position:relative}
+.place-item:hover{background:#f5faf7}
+.place-item.active{background:#e6f4ec;border-left:3px solid #2d7a52}
+.place-item.dragging{opacity:.4;background:#f0faf4}
+.place-item.drag-over{border-top:2px solid #2d7a52;background:#e8f5e9}
+.drag-handle{cursor:grab;color:#ccc;font-size:16px;flex-shrink:0;padding:2px 2px 0;user-select:none;align-self:center;min-width:20px;min-height:36px;display:flex;align-items:center;justify-content:center}
+.drag-handle:hover{color:#2d7a52}
+.drag-handle:active{cursor:grabbing}
+.pi-num{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;flex-shrink:0;margin-top:2px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+
+/* image thumbnail */
+.pi-imgs{width:64px;flex-shrink:0;position:relative}
+.pi-imgs-inner{display:flex;gap:3px;overflow:hidden;border-radius:7px;width:64px;height:52px}
+.pi-img-thumb{width:64px;height:52px;object-fit:cover;flex-shrink:0;cursor:zoom-in;border-radius:7px}
+.pi-img-ph{width:64px;height:52px;border-radius:7px;background:#f0f0f0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:18px;cursor:pointer;border:1.5px dashed #ccc;color:#aaa;flex-shrink:0}
+.pi-img-ph:hover{border-color:#2d7a52;background:#f0faf4;color:#2d7a52}
+.pi-img-ph span{font-size:11px;margin-top:2px}
+.pi-img-count{position:absolute;bottom:2px;right:2px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;border-radius:4px;padding:1px 4px}
+
+.pi-body{flex:1;min-width:0}
+.pi-name{font-size:14px;font-weight:600;line-height:1.3;color:#111}
+.pi-tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;color:#fff;margin-top:3px}
+.pi-note{font-size:13px;color:#666;margin-top:4px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pi-dist{font-size:13px;color:#888;margin-top:4px;display:flex;align-items:center;gap:4px}
+.pi-dist strong{color:#555;font-weight:600}
+.pi-actions{display:flex;gap:4px;opacity:0;transition:opacity .15s;flex-shrink:0;padding-top:2px}
+.place-item:hover .pi-actions{opacity:1}
+.btn-sm{background:#fff;border:1px solid #ddd;border-radius:6px;padding:0 8px;cursor:pointer;font-size:13px;color:#555;transition:all .12s;height:28px;display:flex;align-items:center}
+.btn-sm:hover{border-color:#e53935;color:#e53935;background:#fff5f5}
+.btn-sm.e:hover{border-color:#1976D2;color:#1976D2;background:#f0f4ff}
+
+#map{flex:1}
+
+/* dist label on map */
+.dist-label{background:rgba(255,255,255,.97);border:2px solid #2d7a52;border-radius:12px;padding:6px 14px;font-size:13px;color:#222;white-space:nowrap;box-shadow:0 3px 12px rgba(0,0,0,.22);font-weight:600;line-height:1.5;transform:translate(-50%,-50%);display:inline-block}
+.dist-label .est{font-size:12px;color:#999;font-weight:400}
+
+/* map pin */
+.map-pin{display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:11px;border-radius:50%;box-shadow:0 2px 6px rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.85);transition:all .2s}
+.map-pin.hl{box-shadow:0 0 0 4px rgba(255,255,255,.8),0 3px 12px rgba(0,0,0,.4);z-index:1000!important}
+
+/* modal edit */
+.mo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:3000;align-items:center;justify-content:center}
+.mo.show{display:flex}
+.mo-box{background:#fff;border-radius:14px;padding:24px;width:500px;max-width:94vw;box-shadow:0 20px 60px rgba(0,0,0,.25);max-height:92vh;overflow-y:auto}
+.mo-box h3{font-size:16px;margin-bottom:16px;color:#111;font-weight:700}
+.fg{margin-bottom:12px}
+.fg label{display:block;font-size:13px;font-weight:600;color:#555;margin-bottom:4px}
+.fg input,.fg select,.fg textarea{width:100%;padding:8px 12px;border:1.5px solid #ddd;border-radius:7px;font-size:14px;outline:none;font-family:inherit;height:36px}
+.fg select{height:36px}
+.fg textarea{height:72px;resize:vertical;height:auto}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:#2d7a52}
+.fr{display:flex;gap:10px}.fr .fg{flex:1}
+.mo-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.btn-del2{padding:0 16px;background:#fff0f0;border:1.5px solid #ffcdd2;border-radius:7px;color:#e53935;cursor:pointer;font-size:14px;margin-right:auto;height:36px;display:flex;align-items:center}
+.btn-cancel{padding:0 16px;border:1.5px solid #ddd;border-radius:7px;background:#fff;color:#555;cursor:pointer;font-size:14px;height:36px;display:flex;align-items:center}
+.btn-save{padding:0 16px;background:#2d7a52;border:none;border-radius:7px;color:#fff;cursor:pointer;font-size:14px;font-weight:600;height:36px;display:flex;align-items:center}
+/* search results dropdown */
+.search-results{border:1.5px solid #ddd;border-radius:7px;margin-top:4px;max-height:200px;overflow-y:auto;background:#fff;display:none}
+.search-result-item{padding:10px 12px;cursor:pointer;font-size:14px;border-bottom:1px solid #f5f5f5;line-height:1.4}
+.search-result-item:hover{background:#f0faf4}
+.search-result-item .sr-name{font-weight:600;color:#111}
+.search-result-item .sr-detail{font-size:12px;color:#888;margin-top:2px}
+.loc-hint{font-size:12px;color:#2d7a52;margin-top:4px}
+/* img management in edit modal */
+.img-mgr{border:1.5px solid #e8e8e8;border-radius:8px;padding:12px;background:#fafafa}
+.img-mgr-title{font-size:13px;font-weight:600;color:#555;margin-bottom:8px}
+.img-mgr-list{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.img-mgr-item{position:relative;width:64px;height:54px}
+.img-mgr-thumb{width:64px;height:54px;object-fit:cover;border-radius:6px;border:1.5px solid #eee}
+.img-mgr-del{position:absolute;top:-5px;right:-5px;width:18px;height:18px;background:#e53935;color:#fff;border:none;border-radius:50%;cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center;line-height:1}
+.img-mgr-add{width:64px;height:54px;border:1.5px dashed #ccc;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;color:#aaa;font-size:13px;background:#fff;transition:all .15s}
+.img-mgr-add:hover{border-color:#2d7a52;color:#2d7a52;background:#f0faf4}
+
+/* image gallery modal */
+.gal-mo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:5000;flex-direction:column;align-items:center;justify-content:center}
+.gal-mo.show{display:flex}
+.gal-inner{position:relative;max-width:90vw;max-height:82vh}
+.gal-img{max-width:90vw;max-height:78vh;border-radius:10px;object-fit:contain;display:block}
+.gal-name{color:#fff;text-align:center;margin-top:10px;font-size:15px;font-weight:600}
+.gal-count{color:#aaa;text-align:center;font-size:13px;margin-top:4px}
+.gal-prev,.gal-next{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.2);border:none;color:#fff;width:40px;height:40px;border-radius:50%;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.gal-prev:hover,.gal-next:hover{background:rgba(255,255,255,.4)}
+.gal-prev{left:-52px}.gal-next{right:-52px}
+.gal-close{position:fixed;top:16px;right:20px;background:#fff;border:none;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:18px;box-shadow:0 2px 8px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center}
+.gal-toolbar{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;justify-content:center}
+.gal-tool-btn{padding:0 14px;border-radius:8px;border:1.5px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;cursor:pointer;font-size:13px;transition:all .15s;height:32px;display:flex;align-items:center}
+.gal-tool-btn:hover{background:rgba(255,255,255,.25)}
+.gal-tool-btn.danger{border-color:#ff6b6b;color:#ff9999}
+.gal-tool-btn.danger:hover{background:rgba(255,60,60,.2)}
+
+/* popup swiper */
+.popup-swiper{position:relative;width:100%;height:130px;overflow:hidden;border-radius:7px;margin-bottom:8px}
+.popup-swiper-inner{display:flex;transition:transform .25s ease;height:100%}
+.popup-swiper-slide{min-width:100%;height:130px;object-fit:cover;cursor:zoom-in}
+.popup-swiper-slide.ph{background:#f0f0f0;display:flex;align-items:center;justify-content:center;font-size:13px;color:#aaa;flex-direction:column;gap:4px;cursor:pointer}
+.swiper-dots{display:flex;gap:4px;justify-content:center;margin-bottom:6px}
+.swiper-dot{width:6px;height:6px;border-radius:50%;background:#ccc;cursor:pointer}
+.swiper-dot.active{background:#2d7a52}
+.swiper-arrow{position:absolute;top:50%;transform:translateY(-50%);background:rgba(0,0,0,.35);color:#fff;border:none;width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center}
+.swiper-arrow.l{left:4px}.swiper-arrow.r{right:4px}
+/* history list */
+.hist-item{padding:12px 16px;border-bottom:1px solid #f5f5f5;display:flex;align-items:center;gap:10px}
+.hist-item:last-child{border-bottom:none}
+.hist-item:hover{background:#fafafa}
+.hist-meta{flex:1;min-width:0}
+.hist-who{font-size:14px;font-weight:600;color:#111}
+.hist-time{font-size:12px;color:#888;margin-top:2px}
+.hist-summary{font-size:12px;color:#aaa;margin-top:2px}
+.hist-restore{padding:0 14px;background:#fff;border:1.5px solid #2d7a52;border-radius:8px;color:#2d7a52;cursor:pointer;font-size:13px;font-weight:600;flex-shrink:0;height:32px;display:flex;align-items:center}
+.hist-restore:hover{background:#f0faf4}
+.hist-current{padding:0 14px;background:#f0faf4;border:1.5px solid #ccc;border-radius:8px;color:#aaa;font-size:13px;flex-shrink:0;height:32px;display:flex;align-items:center}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div>
+    <h1>🇮🇹 2026 意大利浪漫之旅</h1>
+    <div class="hdr-sub">09.24 — 10.08 · 15天14晚 · 米兰 / 多洛米蒂 / 威尼斯 / 佛罗伦萨 / 罗马 / 那不勒斯</div>
+  </div>
+  <div class="hdr-right" style="display:flex;align-items:center;gap:10px">
+    <span id="sync-status" style="font-size:.74rem;opacity:.85">⏳ 加载中…</span>
+    <button onclick="openHistory()" style="padding:5px 14px;background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.4);border-radius:14px;color:#fff;cursor:pointer;font-size:.78rem;font-weight:600;transition:all .15s" onmouseover="this.style.background='rgba(255,255,255,.25)'" onmouseout="this.style.background='rgba(255,255,255,.12)'">🕐 历史记录</button>
+    <button id="btn-save-cloud" onclick="saveToCloud()" style="padding:5px 14px;background:rgba(255,255,255,.2);border:1.5px solid rgba(255,255,255,.5);border-radius:14px;color:#fff;cursor:pointer;font-size:.78rem;font-weight:600;transition:all .15s" onmouseover="this.style.background='rgba(255,255,255,.35)'" onmouseout="this.style.background='rgba(255,255,255,.2)'">☁️ 保存到云端</button>
+    <span style="opacity:.6;font-size:.76rem"><span id="hdr-count">104</span> 个地点 · 12 座城市</span>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="sb">
+    <div class="day-tabs" id="day-tabs"></div>
+    <div class="sb-search"><input type="text" id="search" placeholder="🔍 搜索景点或备注..." oninput="onSearch(this.value)"></div>
+    <div class="day-summary" id="day-summary">
+      <span id="summary-text"></span>
+      <button class="add-btn" onclick="openAdd()">＋ 添加地点</button>
+    </div>
+    <div class="place-list" id="place-list"></div>
+  </div>
+  <div id="map"></div>
+</div>
+
+<!-- history modal -->
+<div class="mo" id="hist-mo">
+  <div class="mo-box" style="width:520px">
+    <h3>🕐 编辑历史记录</h3>
+    <div style="font-size:.78rem;color:#888;margin-bottom:12px">每次「保存到云端」会留下一条记录，可以还原到任意版本</div>
+    <div id="hist-list" style="max-height:420px;overflow-y:auto;border:1px solid #eee;border-radius:8px"></div>
+    <div class="mo-btns" style="margin-top:14px">
+      <button class="btn-cancel" onclick="closeHist()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- edit modal -->
+<div class="mo" id="edit-mo">
+  <div class="mo-box">
+    <h3 id="mo-title">编辑地点</h3>
+
+    <!-- 地名搜索 -->
+    <div class="fg">
+      <label>地点名称 * <span style="font-weight:400;color:#aaa">（输入后自动搜索位置）</span></label>
+      <input id="f-name" placeholder="例：罗马斗兽场 / Colosseum" oninput="onNameInput(this.value)" autocomplete="off">
+      <div class="search-results" id="f-name-results"></div>
+      <div class="loc-hint" id="f-loc-hint" style="display:none"></div>
+    </div>
+
+    <div class="fr">
+      <div class="fg"><label>类型</label><select id="f-type">
+        <option value="游玩">🗺️ 游玩</option><option value="吃喝">🍽️ 吃喝</option>
+        <option value="其他">📍 其他</option><option value="住宿">🏨 住宿</option>
+      </select></div>
+      <div class="fg"><label>所属天</label><select id="f-day"></select></div>
+    </div>
+
+    <!-- 坐标折叠（高级，默认隐藏） -->
+    <div style="margin-bottom:10px">
+      <span style="font-size:.75rem;color:#aaa;cursor:pointer" onclick="toggleLatLng()">▶ 手动填写坐标（高级）</span>
+      <div id="latlng-row" style="display:none;margin-top:6px">
+        <div class="fr">
+          <div class="fg"><label>纬度</label><input type="number" id="f-lat" step="0.0001" placeholder="自动获取"></div>
+          <div class="fg"><label>经度</label><input type="number" id="f-lng" step="0.0001" placeholder="自动获取"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="fg"><label>备注</label><textarea id="f-note" placeholder="门票、时间、小贴士..."></textarea></div>
+
+    <!-- 图片管理（收口在编辑框） -->
+    <div class="fg">
+      <div class="img-mgr">
+        <div class="img-mgr-title">🖼 景点图片</div>
+        <div class="img-mgr-list" id="img-mgr-list"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <div class="img-mgr-add" onclick="triggerImgFile()">＋<span style="font-size:.6rem;margin-top:2px">选择文件</span></div>
+          <div class="img-mgr-add" onclick="triggerImgPaste()" style="width:auto;padding:0 12px;font-size:.74rem">📋 粘贴图片</div>
+        </div>
+        <input id="img-file-input" type="file" accept="image/*" multiple style="display:none" onchange="addImgsFromFile(event)">
+      </div>
+    </div>
+
+    <div class="mo-btns">
+      <button class="btn-del2" id="btn-del" onclick="doDelete()" style="display:none">🗑️ 删除地点</button>
+      <button class="btn-cancel" onclick="closeMo()">取消</button>
+      <button class="btn-save" onclick="doSave()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- gallery modal -->
+<div class="gal-mo" id="gal-mo" onclick="handleGalClick(event)">
+  <button class="gal-close" onclick="closeGal()">✕</button>
+  <div class="gal-inner">
+    <button class="gal-prev" id="gal-prev" onclick="galMove(-1);event.stopPropagation()">‹</button>
+    <img class="gal-img" id="gal-img" src="" alt="">
+    <button class="gal-next" id="gal-next" onclick="galMove(1);event.stopPropagation()">›</button>
+  </div>
+  <div class="gal-name" id="gal-name"></div>
+  <div class="gal-count" id="gal-count"></div>
+  <div class="gal-toolbar" id="gal-toolbar"></div>
+</div>
+
+<script>
+// ============================================================
+// DATA — 原始行程图片已从 pitravel 链接批量同步
+// ============================================================
+const BASE = "https://pitravel.pitravelcdn.com/slytherin/";
+const DAYS = [
+ {date:"09.24",wd:"周四",theme:"上海→米兰",color:"#E91E63",places:[
+  {name:"上海浦东机场T2",type:"其他",lat:31.1443,lng:121.8083,note:"01:30 出发",imgs:[]},
+  {name:"米兰马尔彭萨机场",type:"其他",lat:45.6306,lng:8.7281,note:"08:05 抵达",imgs:["947e7d349c4048989e47102f5c6eb899.png"]},
+  {name:"Auser Lombardia | Sede di Dalmine",type:"住宿",lat:45.6440,lng:9.5830,note:"待定，稍远但环境好",imgs:["947e7d349c4048989e47102f5c6eb899.png"]},
+  {name:"San Giorgio Ristorante-Pizzeria dal 1999",type:"吃喝",lat:45.4684,lng:9.1796,note:"",imgs:["acd746e90ec24bea98190ab5caf491df.png?sly_wh=800,600"]},
+  {name:"San Babila",type:"游玩",lat:45.4661,lng:9.1984,note:"广场，米兰东部地标",imgs:["2df3e363a498433d86ec4ae7f5365113.png?sly_wh=800,600"]},
+  {name:"米蘭大教堂",type:"其他",lat:45.4641,lng:9.1919,note:"米兰最著名的哥特式大教堂，世界最大之一",imgs:["e218eb12c0b64657a3a87eecfca6e2bb.png?sly_wh=800,600"]},
+  {name:"但丁街",type:"其他",lat:45.4668,lng:9.1859,note:"米兰著名步行街",imgs:["a9f901637da244219f31e7a53578b89e.png?sly_wh=800,534"]},
+  {name:"斯福尔扎古堡",type:"其他",lat:45.4703,lng:9.1796,note:"文艺复兴时期城堡",imgs:["2fec960ac05a4840bc11f96f5a11c303.png?sly_wh=800,600"]},
+  {name:"森皮奥内公园",type:"游玩",lat:45.4726,lng:9.1754,note:"米兰最大公园",imgs:["d2f93941d5894d9295850f836803c819.png?sly_wh=800,534"]},
+  {name:"Arco della Pace",type:"游玩",lat:45.4745,lng:9.1700,note:"",imgs:["4478162b6a9b4d338f2035a0c923f72f.png?sly_wh=600,800"]},
+  {name:"最后的晚餐",type:"游玩",lat:45.4659,lng:9.1706,note:"达芬奇真迹，需提前订票！",imgs:["8952f8f0d970455ab2f2ebad5c5c6f5e.png?sly_wh=800,646"]},
+  {name:"Duomo dal 1952",type:"吃喝",lat:45.4638,lng:9.1916,note:"大教堂旁老牌餐厅",imgs:["1b98c95fccad4a2a8737865702582804.png?sly_wh=800,600"]},
+ ]},
+ {date:"09.25",wd:"周五",theme:"米兰→多洛米蒂西部",color:"#673AB7",places:[
+  {name:"St. Magdalena",type:"其他",lat:46.6390,lng:11.6540,note:"坐公交到这里",imgs:["cd190356cf454750a18447575a292bb3.png?sly_wh=800,534"]},
+  {name:"Parcheggio Piazza centrale",type:"其他",lat:46.6388,lng:11.6535,note:"停车场，4欧/天",imgs:["7807881e36e642eb8eaa8a24eb7460ae.png?sly_wh=800,534"]},
+  {name:"富内斯谷",type:"游玩",lat:46.6393,lng:11.6543,note:"明信片中的山谷！停车Parkplatz Bergerplatz 4欧，走到观景点约20分钟",imgs:["00dcda8ecf36489580cc1f87cf695cbe.png?sly_wh=600,800"]},
+  {name:"孤独教堂",type:"其他",lat:46.6402,lng:11.6512,note:"小巧美丽的石制教堂，门票4欧",imgs:["f13957e9c427462d892e111ef3ef6b31.png?sly_wh=800,600"]},
+  {name:"Ausgangspunkt Wanderrouten",type:"游玩",lat:46.6398,lng:11.6518,note:"往教堂方向徒步入森林，路线轻松",imgs:["f689445586d442b8bf79efa4c133d69f.png?sly_wh=800,600"]},
+  {name:"Saviner di Laste",type:"其他",lat:46.5060,lng:11.8580,note:"途经",imgs:["9071b1d00b004e80af1c3309d0279582.png?sly_wh=800,600"]},
+  {name:"Villa Messner",type:"住宿",lat:46.5580,lng:11.6680,note:"住宿",imgs:["f64a1c22533e414cb211eece6f32cb42.png?sly_wh=800,450"]},
+  {name:"玛格丽塔别墅酒店",type:"住宿",lat:46.5400,lng:11.6700,note:"备选住宿",imgs:[]},
+  {name:"B&B Boutique Hotel Clara",type:"住宿",lat:46.5420,lng:11.6720,note:"备选住宿",imgs:[]},
+  {name:"Hotel Los Andes",type:"住宿",lat:46.5410,lng:11.6710,note:"备选住宿",imgs:[]},
+ ]},
+ {date:"09.26",wd:"周六",theme:"多洛米蒂东南部",color:"#FF5722",places:[
+  {name:"Villa Messner",type:"住宿",lat:46.5580,lng:11.6680,note:"出发点",imgs:["f64a1c22533e414cb211eece6f32cb42.png?sly_wh=800,450"]},
+  {name:"Seceda Cable Car",type:"其他",lat:46.5756,lng:11.6724,note:"车停这里",imgs:["9fdac975a3264fe5948c5e55f71aed49.png?sly_wh=800,600"]},
+  {name:"休斯高原",type:"其他",lat:46.5403,lng:11.6265,note:"高山草甸，初级徒步小环线2h，9-17点禁止外来车辆",imgs:["6266806e516e42ad88d1b1c99b802f70.png?sly_wh=800,450"]},
+  {name:"Telecabina Ortisei - Alpe di Siusi",type:"其他",lat:46.5780,lng:11.6720,note:"缆车站",imgs:["025b59835fed40baa4b8f9e9f7ec6a14.png?sly_wh=800,450"]},
+  {name:"Alpe di Siusi",type:"其他",lat:46.5400,lng:11.6260,note:"徒步标记点",imgs:["6266806e516e42ad88d1b1c99b802f70.png?sly_wh=800,450"]},
+  {name:"Restaurant Tubladel",type:"吃喝",lat:46.5414,lng:11.6293,note:"大猪肘子！",imgs:["57e004d5f25d4e3d93d1fc4810963138.png?sly_wh=800,450"]},
+  {name:"刀背山",type:"其他",lat:46.5760,lng:11.6729,note:"多洛米蒂标志性山峰，可缆车上山，山顶走10分钟到观景台",imgs:["ee3a97fb4012437aacdd42620a7a7178.png?sly_wh=800,600"]},
+  {name:"Villa Messner",type:"住宿",lat:46.5580,lng:11.6680,note:"返回住宿",imgs:["f64a1c22533e414cb211eece6f32cb42.png?sly_wh=800,450"]},
+ ]},
+ {date:"09.27",wd:"周日",theme:"多洛米蒂东北部",color:"#009688",places:[
+  {name:"Villa Messner",type:"住宿",lat:46.5580,lng:11.6680,note:"出发点",imgs:["f64a1c22533e414cb211eece6f32cb42.png?sly_wh=800,450"]},
+  {name:"MMM Corones",type:"游玩",lat:46.7966,lng:11.9434,note:"山顶博物馆",imgs:["b742d8eea23d42c2970197f56caf3e2d.png?sly_wh=800,500"]},
+  {name:"Valdaora di Mezzo",type:"其他",lat:46.7700,lng:11.9500,note:"途经",imgs:["ae3a820df84848fa8b4bd63ad81831d9.png?sly_wh=800,230"]},
+  {name:"Lake Braies",type:"游玩",lat:46.6943,lng:12.0840,note:"蓝宝石湖！环湖1-1.5h；划船50欧/45分钟/5人",imgs:["c6c466b7fc7a429098883d691fcb60af.png?sly_wh=800,600"]},
+  {name:"布拉耶斯河",type:"其他",lat:46.6950,lng:12.0850,note:"湖边河流",imgs:["6e41dd74c1054a9487d621506919e318.png?sly_wh=800,600"]},
+  {name:"Sapelza",type:"住宿",lat:46.6200,lng:12.1800,note:"在附近找住宿",imgs:["33167b9df7be4d149fe98ad00d28663c.png?sly_wh=800,450"]},
+ ]},
+ {date:"09.28",wd:"周一",theme:"多洛米蒂→威尼斯",color:"#3F51B5",places:[
+  {name:"Sapelza",type:"其他",lat:46.6200,lng:12.1800,note:"出发点",imgs:["33167b9df7be4d149fe98ad00d28663c.png?sly_wh=800,450"]},
+  {name:"Lake Misurina",type:"其他",lat:46.5837,lng:12.2577,note:"公主湖，欧洲著名疗养地，环湖1h",imgs:["52820910ace24f188119ebfa41e8eb8d.png?sly_wh=720,720"]},
+  {name:"三峰山",type:"其他",lat:46.6201,lng:12.3026,note:"只能徒步，全程碎石路，穿防滑鞋，温差大",imgs:["12814e384d6a4884b38094356bcaf1ee.png?sly_wh=554,554"]},
+  {name:"Punto Panoramico Cadini di Misurina",type:"其他",lat:46.5925,lng:12.2690,note:"建议走到平台上，视野更开阔",imgs:["126e9d31d51e4c79afe80753bf756926.png?sly_wh=640,800"]},
+  {name:"Lake Sorapis",type:"其他",lat:46.5274,lng:12.2119,note:"只能徒步，难度中等，无遮挡注意防晒",imgs:["151233cfe52e423abce63dc25dad55b2.png?sly_wh=600,800"]},
+  {name:"科尔蒂纳丹佩佐",type:"其他",lat:46.5362,lng:12.1354,note:"补给：汽油、矿泉水、干粮",imgs:["9fbb7a9f853641b18cd786c0ed4e03ca.png?sly_wh=800,600"]},
+  {name:"Le Beccherie",type:"吃喝",lat:45.6696,lng:12.2439,note:"提拉米苏发源地！",imgs:["348c1a981bac4a968affaae2e2747cfa.png?sly_wh=800,525"]},
+  {name:"Piazza dei Signori",type:"游玩",lat:45.6693,lng:12.2439,note:"特雷维索广场",imgs:["b21290817d524abbbd42bbf1484abac1.png?sly_wh=800,600"]},
+  {name:"Fontana Delle Tette",type:"游玩",lat:45.6690,lng:12.2435,note:"特雷维索著名喷泉",imgs:["9565ab1e4b69464b88d9d4225705bd1b.png?sly_wh=450,800"]},
+  {name:"Lafarmacia. Alla Provvidenza",type:"其他",lat:45.6695,lng:12.2440,note:"药店",imgs:["4d1ed825c5fd424f8e109194e520e250.png?sly_wh=800,450"]},
+  {name:"San Dona' Pineta",type:"住宿",lat:45.6287,lng:12.5640,note:"住在威尼斯附近",imgs:["0a319f995dad48d0b5bff53a436ba02d.png"]},
+ ]},
+ {date:"09.29",wd:"周二",theme:"威尼斯",color:"#1565C0",places:[
+  {name:"威尼斯犹太博物馆",type:"游玩",lat:45.4434,lng:12.3218,note:"",imgs:["fcd0867395604ca09c6c64658a58c8b0.png?sly_wh=604,436"]},
+  {name:"宪法桥",type:"游玩",lat:45.4408,lng:12.3209,note:"",imgs:["44e40f9077c74fd9a94a1813eca527b0.png?sly_wh=800,600"]},
+  {name:"赤足桥",type:"游玩",lat:45.4412,lng:12.3228,note:"",imgs:["fb14dff5b9354d05b87d775633c0336a.png?sly_wh=800,600"]},
+  {name:"里亚托桥",type:"游玩",lat:45.4381,lng:12.3358,note:"",imgs:["a7373c0ec9374097bdb88d43f6e73e60.png?sly_wh=800,600"]},
+  {name:"Libreria Acqua Alta",type:"游玩",lat:45.4367,lng:12.3413,note:"网红书店，书堆满贡多拉",imgs:["667fbb0ec1dd4864bcfab80da1f4a2ad.png?sly_wh=800,534"]},
+  {name:"叹息桥",type:"游玩",lat:45.4337,lng:12.3408,note:"",imgs:["e0c9c7eeb55d47bab5e3a7636be66780.png?sly_wh=600,800"]},
+  {name:"总督宫",type:"游玩",lat:45.4338,lng:12.3403,note:"",imgs:["2862372f9f9b478991bf9f18747f1876.png?sly_wh=800,603"]},
+  {name:"圣马尔谷圣殿宗主教座堂",type:"其他",lat:45.4345,lng:12.3396,note:"",imgs:["86cd12a54f634057b9f40341dc9e8e51.png?sly_wh=800,600"]},
+  {name:"圣马可钟楼",type:"其他",lat:45.4342,lng:12.3388,note:"",imgs:["f0a4512e824f40caae3ad176d0740466.png?sly_wh=681,450"]},
+  {name:"圣马可广场",type:"其他",lat:45.4341,lng:12.3382,note:"",imgs:["81dbdd60ac80438d95b1e0d03536b891.png?sly_wh=800,600"]},
+  {name:"Gondola - Traghetto Santa Maria del Giglio",type:"其他",lat:45.4318,lng:12.3301,note:"2欧的贡多拉，搜gondola-traghetto",imgs:["e1ea7e5bf3344e39a3baead23d31aac3.png?sly_wh=450,800"]},
+  {name:"学院桥",type:"游玩",lat:45.4310,lng:12.3285,note:"",imgs:["8ad0899d73224696b061e0f59823251b.png?sly_wh=800,600"]},
+  {name:"Trattoria Bar Pontini",type:"吃喝",lat:45.4378,lng:12.3296,note:"海鲜面、提拉米苏",imgs:["9d57abb1f8544873a1cb5423bcb4f7b3.png?sly_wh=600,800"]},
+ ]},
+ {date:"09.30",wd:"周三",theme:"佛罗伦萨",color:"#F57F17",places:[
+  {name:"圣十字圣殿",type:"其他",lat:43.7685,lng:11.2626,note:"可选，米开朗琪罗等长眠于此",imgs:["7475b14affef4834a2cfb71f58cec079.png?sly_wh=800,599"]},
+  {name:"米开朗琪罗广场",type:"其他",lat:43.7629,lng:11.2648,note:"傍晚来看日落！广场有街头艺人",imgs:[]},
+  {name:"Costa S. Giorgio, 52",type:"其他",lat:43.7641,lng:11.2577,note:"途经",imgs:["b9c8d58cbaaf4b7f9c74431fc5e9d419.png"]},
+  {name:"老桥",type:"游玩",lat:43.7679,lng:11.2531,note:"",imgs:["ba7b5bb76732466381430214189ee97a.png?sly_wh=800,600"]},
+  {name:"乌菲兹美术馆",type:"游玩",lat:43.7678,lng:11.2553,note:"",imgs:["c8bf5dd6d7784d20bf8cfa75f518d7fd.png?sly_wh=720,783"]},
+  {name:"旧宫",type:"游玩",lat:43.7694,lng:11.2559,note:"可登顶俯瞰全城，查票严格",imgs:["c39e7e175eef493184f676a17c8d5327.png?sly_wh=800,800"]},
+  {name:"Trattoria dall'Oste Chianineria",type:"吃喝",lat:43.7719,lng:11.2536,note:"牛排！",imgs:["bbc23c96f9bf41ccbdd3adfa74cb12b4.png?sly_wh=800,600"]},
+  {name:"Filatelica Fiorentina",type:"游玩",lat:43.7715,lng:11.2543,note:"可选",imgs:["d8e3394d12c544d2846816a85391caba.png?sly_wh=449,800"]},
+  {name:"Giotto Pizzeria Firenze",type:"吃喝",lat:43.7722,lng:11.2537,note:"米其林Pizza店",imgs:["a6f6b25cdc8e48f2bd1fc70d86a35c32.png?sly_wh=642,800"]},
+  {name:"圣母百花圣殿",type:"其他",lat:43.7731,lng:11.2560,note:"喝个下午茶",imgs:["be1de23862574ef3b824a822ee8f3eef.png?sly_wh=600,600"]},
+  {name:"学院美术馆",type:"游玩",lat:43.7766,lng:11.2586,note:"大卫像，可选",imgs:["c4e3521bf1db4a67ba629b57308adc71.png?sly_wh=800,600"]},
+  {name:"All'Antico Vinaio",type:"吃喝",lat:43.7694,lng:11.2567,note:"帕尼尼，超人气小店",imgs:["df12d2d6b18c44259e362bba8bebd396.png?sly_wh=800,600"]},
+  {name:"Casa natale di Collodi",type:"游玩",lat:43.8918,lng:10.6473,note:"木偶奇遇记发源地",imgs:["292b47cef7f04ae5a9478ea5240ce55b.png?sly_wh=600,800"]},
+ ]},
+ {date:"10.01",wd:"周四",theme:"佛罗伦萨→罗马",color:"#BF360C",places:[
+  {name:"佛罗伦萨",type:"其他",lat:43.7696,lng:11.2558,note:"出发",imgs:[]},
+  {name:"锡耶纳主教座堂",type:"其他",lat:43.3182,lng:11.3283,note:"",imgs:["eac0c0b686c14f71b772b40371ffa17c.png?sly_wh=800,600"]},
+  {name:"锡耶纳市政厅",type:"其他",lat:43.3186,lng:11.3315,note:"",imgs:["9a384a2d2d054b1fbc2f9a87157f4af7.png?sly_wh=800,600"]},
+  {name:"皮恩扎",type:"游玩",lat:43.0789,lng:11.6794,note:"文艺复兴式小镇",imgs:["5fd0c77a09ca49b89e2866ca494adf3a.png?sly_wh=800,533"]},
+  {name:"Profumum Roma",type:"游玩",lat:41.9021,lng:12.4798,note:"留香战神、柠檬女王、arso",imgs:["64e35d4437da46739b448698453909c2.png?sly_wh=800,600"]},
+  {name:"Giolitti",type:"吃喝",lat:41.8996,lng:12.4766,note:"罗马百年老店冰淇淋",imgs:["f759c54f046548aaa600c8d0da02b3db.png?sly_wh=800,533"]},
+  {name:"Campomarzio70 - Roma Via Vittoria",type:"游玩",lat:41.9028,lng:12.4782,note:"maison crivelli 日焰乌木",imgs:["d8f1b93543864efaa5be4d9a1ace39f6.png?sly_wh=600,800"]},
+  {name:"Olfattorio Bar à Parfums - Rinascente Roma Tritone",type:"游玩",lat:41.9014,lng:12.4824,note:"",imgs:["faa75eca0be64f0fbe89dcf41fea6b6b.png?sly_wh=800,600"]},
+  {name:"西班牙广场",type:"其他",lat:41.9060,lng:12.4833,note:"🚫不能坐！不能吃东西！会被开罚单",imgs:["502168aa379e49c996dd7fdb4cb2df44.png?sly_wh=800,500"]},
+  {name:"La Casa del Caffè Tazza d'Oro",type:"吃喝",lat:41.8990,lng:12.4769,note:"奶油包，百年老店",imgs:["d9cd235499b64645b037ff0b2c9836d5.png?sly_wh=800,600"]},
+  {name:"Confalone",type:"住宿",lat:41.9118,lng:12.4680,note:"",imgs:["d7ec6191c2414426a8fc5f51792b4d6b.png?sly_wh=800,394"]},
+ ]},
+ {date:"10.02",wd:"周五",theme:"罗马",color:"#C62828",places:[
+  {name:"万神庙",type:"游玩",lat:41.8986,lng:12.4769,note:"建议日出或午夜去，人少光影绝美",imgs:["fa3543433791418c947df2e297444e75.png?sly_wh=800,800"]},
+  {name:"纳沃纳广场",type:"其他",lat:41.8991,lng:12.4730,note:"",imgs:["def849cff1c84b1799920028d0910e8a.png?sly_wh=800,600"]},
+  {name:"圣天使城堡",type:"其他",lat:41.9031,lng:12.4663,note:"",imgs:["6e0f0a18e28b49d69d4656995afa815a.png?sly_wh=720,685"]},
+  {name:"苹丘",type:"游玩",lat:41.9099,lng:12.4824,note:"17:30抵达看日落",imgs:["3b64359f56ba4c66999de2653d3a86ed.png?sly_wh=800,600"]},
+  {name:"Al Forno della Soffitta",type:"吃喝",lat:41.9148,lng:12.4972,note:"龙虾意面好吃",imgs:["727a65dc91424971af52f1411e88086d.png?sly_wh=800,449"]},
+  {name:"特雷维喷泉",type:"游玩",lat:41.9009,lng:12.4833,note:"9:00-21:00，晚餐后来看夜景",imgs:["eb6aef31440148de83688fa271bff57e.png?sly_wh=800,600"]},
+  {name:"Caffè Doria",type:"吃喝",lat:41.8982,lng:12.4809,note:"",imgs:["b7433f390c454acda2c399301e1ec739.png?sly_wh=534,800"]},
+  {name:"耶稣教堂",type:"其他",lat:41.8965,lng:12.4802,note:"",imgs:["4e7c5112a68742fdbf5063f2f3671018.png?sly_wh=602,800"]},
+  {name:"威尼斯广场",type:"其他",lat:41.8958,lng:12.4823,note:"上天台俯瞰罗马古城，不用买票",imgs:["fc935109f3a74b6485944c9805339061.png?sly_wh=800,541"]},
+  {name:"古罗马广场",type:"游玩",lat:41.8925,lng:12.4853,note:"",imgs:["fc935109f3a74b6485944c9805339061.png?sly_wh=800,541"]},
+  {name:"君士坦丁凯旋门",type:"游玩",lat:41.8897,lng:12.4905,note:"",imgs:["92d51180339a4b569a1c6ef3cf444c7c.png?sly_wh=800,600"]},
+  {name:"罗马斗兽场",type:"游玩",lat:41.8902,lng:12.4922,note:"提前1个月买票！建议8:30场",imgs:["bf7c319987134854894b774a28e6137c.png"]},
+  {name:"帕拉蒂尼山",type:"其他",lat:41.8891,lng:12.4876,note:"需提前订票，和斗兽场套票",imgs:["bf7c319987134854894b774a28e6137c.png"]},
+  {name:"真理之口",type:"其他",lat:41.8882,lng:12.4813,note:"",imgs:["4cad932e60234b90a51df922f4423490.png?sly_wh=600,800"]},
+ ]},
+ {date:"10.03",wd:"周六",theme:"梵蒂冈→索伦托",color:"#4A148C",places:[
+  {name:"西斯汀小堂",type:"其他",lat:41.9029,lng:12.4545,note:"",imgs:["f62b45f3bfad41778c623209fd47ca5e.png?sly_wh=800,600"]},
+  {name:"圣彼得大教堂",type:"游玩",lat:41.9022,lng:12.4539,note:"",imgs:["d4773561aa9a44198423d44097e36e6e.png?sly_wh=600,800"]},
+  {name:"梵蒂冈博物馆",type:"游玩",lat:41.9065,lng:12.4536,note:"13:30-16:30现场排队买票",imgs:["0a319f995dad48d0b5bff53a436ba02d.png"]},
+  {name:"Mercato Trionfale",type:"吃喝",lat:41.9078,lng:12.4580,note:"午餐，烤乳猪帕尼尼",imgs:["b2dddcfb72ac4dadbbe79b314e99de33.png?sly_wh=510,366"]},
+  {name:"索伦托",type:"其他",lat:40.6262,lng:14.3757,note:"南下",imgs:["73f17638d1cc40afba57deeea68e4681.png?sly_wh=600,800"]},
+ ]},
+ {date:"10.04",wd:"周日",theme:"索伦托",color:"#00695C",places:[
+  {name:"Mirante Piazza Tasso e nave Vespucci",type:"游玩",lat:40.6264,lng:14.3760,note:"",imgs:["fd4c34d470754603a275f76c14e7763d.png?sly_wh=600,800"]},
+  {name:"Il Leone Rosso Ristorante",type:"吃喝",lat:40.6261,lng:14.3758,note:"",imgs:["88fac6523df84cd0b9035f3a82dba412.png?sly_wh=800,533"]},
+  {name:"Piazza Tasso",type:"其他",lat:40.6262,lng:14.3757,note:"索伦托中心广场",imgs:["8720fb494af14b658eff8698848521f2.png?sly_wh=720,540"]},
+  {name:"Via San Cesareo",type:"其他",lat:40.6259,lng:14.3769,note:"购物街",imgs:["e4706c398d7b47c0914a4068f3424aaa.png?sly_wh=600,800"]},
+  {name:"Bagni Regina Giovanna",type:"游玩",lat:40.6169,lng:14.3582,note:"天然泳池",imgs:["fa8882d4b50a46a399b285b9d86a0ac3.png?sly_wh=800,600"]},
+ ]},
+ {date:"10.05",wd:"周一",theme:"卡普里岛",color:"#006064",places:[
+  {name:"奥古斯都花园",type:"其他",lat:40.5495,lng:14.2252,note:"",imgs:["816a1c56febb465c8720775ebb8e8b9e.png?sly_wh=800,600"]},
+  {name:"克虏伯路",type:"其他",lat:40.5502,lng:14.2278,note:"",imgs:["f608960d620c4b95beb4c1da1188dbf3.png?sly_wh=480,720"]},
+  {name:"阿纳卡普里",type:"其他",lat:40.5573,lng:14.2144,note:"",imgs:["dc7aadbc34cf4cc0b9f0f0b6f8b62f9a.png?sly_wh=800,600"]},
+  {name:"蓝洞",type:"其他",lat:40.5566,lng:14.1959,note:"卡普里必去！只在上午开放",imgs:["cae9cfcf725741609f17c45fce92a52a.png?sly_wh=708,666"]},
+ ]},
+ {date:"10.06",wd:"周二",theme:"那不勒斯→米兰（回程）",color:"#546E7A",places:[
+  {name:"那不勒斯国际机场",type:"其他",lat:40.8860,lng:14.2908,note:"21:10 出发",imgs:[]},
+  {name:"利纳特机场",type:"其他",lat:45.4487,lng:9.2767,note:"22:30 抵达，中转",imgs:[]},
+ ]},
+];
+
+// resolve img url
+function imgUrl(s){
+  if(!s) return null;
+  if(s.startsWith('http')) return s;
+  return BASE+s;
+}
+
+// ---- state ----
+let activeDi=0, activePi=-1, searchText='';
+let markers=[], routeLines=[], distLabels=[], allMarkers={};
+let editDi=null, editPi=null;
+let dragSrcPi=-1;
+// gallery state
+let galDi=null,galPi=null,galIdx=0;
+
+const TYPE_COLOR={游玩:"#2196F3",吃喝:"#FF9800",其他:"#9C27B0",住宿:"#4CAF50"};
+const TYPE_EMOJI={游玩:"🗺️",吃喝:"🍽️",其他:"📍",住宿:"🏨"};
+
+// ---- map ----
+const map=L.map('map').setView([43.5,12.5],6);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(map);
+
+function haversine(a,b,c,d){const R=6371,dL=(c-a)*Math.PI/180,dl=(d-b)*Math.PI/180,x=Math.sin(dL/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(dl/2)**2;return R*2*Math.asin(Math.sqrt(x));}
+
+// 已知跨海/跨岛段（检测两点是否在不同岛屿/半岛）
+const FERRY_PAIRS=[
+  // 那不勒斯/索伦托 ↔ 卡普里
+  {a:[40.55,14.15,40.65,14.45], b:[40.49,14.10,40.58,14.30]},
+];
+function isFerry(la,lna,lb,lnb){
+  // 简单规则：卡普里岛（lat<40.58, lng<14.30）和大陆之间
+  const inCapri=(lat,lng)=>lat<40.575&&lng<14.30;
+  const inMainland=(lat,lng)=>lat>40.6;
+  if((inCapri(la,lna)&&inMainland(lb,lnb))||(inCapri(lb,lnb)&&inMainland(la,lna))) return true;
+  // 威尼斯离岛
+  const inVeniceIsland=(lat,lng)=>lat>45.42&&lat<45.45&&lng>12.30&&lng<12.37;
+  const inVeniceLand=(lat,lng)=>lat>45.42&&lng>12.38;
+  if((inVeniceIsland(la,lna)&&inVeniceLand(lb,lnb))||(inVeniceIsland(lb,lnb)&&inVeniceLand(la,lna))) return true;
+  return false;
+}
+
+function fmtDist(km, la, lna, lb, lnb){
+  const ferry = (la!==undefined) && isFerry(la,lna,lb,lnb);
+  if(ferry){
+    const mins=Math.round(km/25*60); // 渡轮约25km/h
+    const t=mins<60?mins+'分钟':Math.floor(mins/60)+'h'+(mins%60?mins%60+'min':'');
+    return{d:km.toFixed(1)+' km', t, icon:'🚢', note:'渡轮/船'};
+  }
+  const spd=km<0.5?5:km<2?15:km<10?30:km<50?55:80;
+  const mode=km<0.5?'🚶':km<2?'🚶':km<10?'🚗':'🚗';
+  const mins=Math.round(km/spd*60);
+  const d=km<1?Math.round(km*1000)+' m':km.toFixed(1)+' km';
+  const t=mins<60?mins+'分钟':Math.floor(mins/60)+'h'+(mins%60?mins%60+'min':'');
+  return{d, t, icon:mode, note:'直线估算'};
+}
+
+function makePin(num,color,hl){
+  const s=hl?30:24;
+  return L.divIcon({html:`<div class="map-pin${hl?' hl':''}" style="width:${s}px;height:${s}px;background:${color};font-size:${hl?'.72':'.65'}rem">${num}</div>`,className:'',iconSize:[s,s],iconAnchor:[s/2,s/2],popupAnchor:[0,-s/2]});
+}
+
+function renderMap(){
+  markers.forEach(m=>map.removeLayer(m));
+  routeLines.forEach(l=>map.removeLayer(l));
+  distLabels.forEach(l=>map.removeLayer(l));
+  markers=[];routeLines=[];distLabels=[];allMarkers={};
+
+  const day=DAYS[activeDi];
+  const vp=day.places.filter(p=>p.lat&&p.lng);
+
+  // route + dist labels
+  for(let i=0;i<vp.length-1;i++){
+    const a=vp[i],b=vp[i+1];
+    routeLines.push(L.polyline([[a.lat,a.lng],[b.lat,b.lng]],{color:day.color,weight:3,opacity:.75,dashArray:'8,5'}).addTo(map));
+    const km=haversine(a.lat,a.lng,b.lat,b.lng);
+    const{d,t,icon,note}=fmtDist(km,a.lat,a.lng,b.lat,b.lng);
+    const lbl=L.marker([(a.lat+b.lat)/2,(a.lng+b.lng)/2],{
+      icon:L.divIcon({html:`<div class="dist-label">${icon} <strong>${d}</strong> · ${t}<br><span class="est">${note}</span></div>`,className:'',iconSize:[0,0],iconAnchor:[0,0]}),
+      interactive:false,zIndexOffset:-100
+    }).addTo(map);
+    distLabels.push(lbl);
+    // 根据当前 zoom 决定初始可见性
+    lbl.getElement&&setTimeout(()=>{updateDistVisibility();},50);
+  }
+
+  let num=1;
+  day.places.forEach((p,pi)=>{
+    if(!p.lat||!p.lng)return;
+    const hl=pi===activePi;
+    const imgs=p.imgs||[];
+    // popup swiper (show up to 2, swipeable if more)
+    const showImgs=imgs.slice(0,Math.max(2,imgs.length));
+    let swiperHtml='';
+    if(showImgs.length>0){
+      const slides=showImgs.map((s,i)=>`<img class="popup-swiper-slide" src="${imgUrl(s)}" onerror="this.style.display='none'" title="点击查看大图" onclick="openGal(${activeDi},${pi},${i});event.stopPropagation()">`).join('');
+      const dots=showImgs.length>1?`<div class="swiper-dots" id="sdots-${pi}">${showImgs.map((_,i)=>`<div class="swiper-dot${i===0?' active':''}" onclick="swiperGo(${pi},${i})"></div>`).join('')}</div>`:'';
+      const arrows=showImgs.length>1?`<button class="swiper-arrow l" onclick="swiperGo(${pi},'prev');event.stopPropagation()">‹</button><button class="swiper-arrow r" onclick="swiperGo(${pi},'next');event.stopPropagation()">›</button>`:'';
+      swiperHtml=`<div class="popup-swiper" id="swiper-${pi}"><div class="popup-swiper-inner" id="swiper-inner-${pi}">${slides}</div>${arrows}</div>${dots}`;
+    } else {
+      swiperHtml=`<div class="popup-swiper" style="cursor:pointer" onclick="triggerPaste(${activeDi},${pi})"><div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#aaa;font-size:.8rem;gap:4px"><span>📎</span><span>点击粘贴图片</span></div></div>`;
+    }
+    const mk=L.marker([p.lat,p.lng],{icon:makePin(num,day.color,hl),zIndexOffset:hl?1000:0}).addTo(map);
+    mk.bindPopup(`<div style="min-width:210px">${swiperHtml}<div style="font-weight:700;font-size:.92rem;margin-bottom:3px">${num}. ${p.name}</div><span style="display:inline-block;background:${TYPE_COLOR[p.type]||'#666'};color:#fff;font-size:.68rem;padding:1px 7px;border-radius:9px;margin-bottom:5px">${TYPE_EMOJI[p.type]||''} ${p.type}</span>${p.note?`<div style="font-size:.78rem;color:#555;line-height:1.5;margin-bottom:6px">${p.note}</div>`:''}<div style="display:flex;gap:5px"><button onclick="focusItem(${pi});map.closePopup()" style="flex:1;padding:4px;border:1px solid #ddd;border-radius:6px;cursor:pointer;font-size:.76rem">📋 列表定位</button><button onclick="openEdit(${activeDi},${pi})" style="flex:1;padding:4px;border:1px solid #2d7a52;border-radius:6px;cursor:pointer;font-size:.76rem;color:#2d7a52">✏️ 编辑</button></div></div>`,{maxWidth:250});
+    // 悬浮自动打开，移走延迟关闭，点击固定打开
+    let hoverTimer=null;
+    mk.on('mouseover',()=>{
+      clearTimeout(hoverTimer);
+      mk.openPopup();
+    });
+    mk.on('mouseout',()=>{
+      hoverTimer=setTimeout(()=>{
+        // 只有没被点击固定时才关闭
+        if(!mk._popup?._pinned) mk.closePopup();
+      },300);
+    });
+    mk.getPopup()?.on('mouseover',()=>clearTimeout(hoverTimer));
+    mk.getPopup()?.on('mouseout',()=>{
+      hoverTimer=setTimeout(()=>{if(!mk._popup?._pinned)mk.closePopup();},300);
+    });
+    mk.on('click',()=>{
+      // 点击切换"固定"状态
+      if(mk._popup) mk._popup._pinned=true;
+      selectPlace(pi,false);
+    });
+    map.on('click',()=>{
+      // 点击地图空白处取消固定
+      markers.forEach(m=>{if(m._popup)m._popup._pinned=false;});
+    });
+    markers.push(mk);allMarkers[`${activeDi}-${pi}`]=mk;
+    num++;
+  });
+  if(vp.length>0) map.fitBounds(L.latLngBounds(vp.map(p=>[p.lat,p.lng])),{padding:[40,40]});
+  setTimeout(updateDistVisibility, 400);
+}
+
+// popup swiper control (called from popup html)
+const swiperState={};
+function swiperGo(pi,dir){
+  const inner=document.getElementById(`swiper-inner-${pi}`);
+  const dots=document.getElementById(`sdots-${pi}`);
+  if(!inner)return;
+  const count=inner.children.length;
+  let cur=swiperState[pi]||0;
+  if(dir==='prev') cur=(cur-1+count)%count;
+  else if(dir==='next') cur=(cur+1)%count;
+  else cur=dir;
+  swiperState[pi]=cur;
+  inner.style.transform=`translateX(-${cur*100}%)`;
+  if(dots) dots.querySelectorAll('.swiper-dot').forEach((d,i)=>d.classList.toggle('active',i===cur));
+}
+
+function selectPlace(pi,scroll=true){
+  activePi=pi;renderMap();
+  const mk=allMarkers[`${activeDi}-${pi}`];
+  if(mk) setTimeout(()=>mk.openPopup(),120);
+  document.querySelectorAll('.place-item').forEach(el=>el.classList.remove('active'));
+  const el=document.getElementById(`pi-${pi}`);
+  if(el){el.classList.add('active');if(scroll)el.scrollIntoView({block:'nearest',behavior:'smooth'});}
+}
+function focusItem(pi){selectPlace(pi,true);map.closePopup();}
+
+function selectDay(di){
+  activeDi=di;activePi=-1;
+  document.querySelectorAll('.dtab').forEach((t,i)=>{
+    t.classList.toggle('active',i===di);
+    t.style.background=i===di?DAYS[di].color:'';
+    t.style.color=i===di?'#fff':'';
+    t.style.borderColor=i===di?DAYS[di].color:'';
+  });
+  renderList();renderMap();
+}
+
+function renderTabs(){
+  const c=document.getElementById('day-tabs');
+  c.innerHTML='';
+  DAYS.forEach((d,i)=>{
+    const b=document.createElement('button');
+    b.className='dtab'+(i===activeDi?' active':'');
+    b.textContent=`${d.date} ${d.wd}`;
+    if(i===activeDi){b.style.background=d.color;b.style.color='#fff';b.style.borderColor=d.color;}
+    b.onclick=()=>selectDay(i);
+    c.appendChild(b);
+  });
+}
+
+function renderList(){
+  const day=DAYS[activeDi];
+  document.getElementById('summary-text').textContent=`${day.date} ${day.wd} · ${day.theme} · ${day.places.length}个地点`;
+  const c=document.getElementById('place-list');
+  c.innerHTML='';
+  let num=1;
+  day.places.forEach((p,pi)=>{
+    const filter=searchText.toLowerCase();
+    if(filter&&!p.name.toLowerCase().includes(filter)&&!(p.note&&p.note.toLowerCase().includes(filter)))return;
+    const imgs=p.imgs||[];
+    const firstImg=imgs[0]?imgUrl(imgs[0]):null;
+    let imgCell;
+    if(firstImg){
+      imgCell=`<div class="pi-imgs"><img class="pi-img-thumb" src="${firstImg}" onerror="this.style.opacity='.3'" onclick="openGal(${activeDi},${pi},0);event.stopPropagation()" title="点击查看大图">${imgs.length>1?`<div class="pi-img-count">+${imgs.length}</div>`:''}</div>`;
+    } else {
+      imgCell=`<div class="pi-imgs"><div class="pi-img-ph" style="cursor:default;font-size:.75rem;color:#ccc" title="在编辑中添加图片">📷</div></div>`;
+    }
+    let distHtml='';
+    if(pi<day.places.length-1){
+      const nx=day.places[pi+1];
+      if(p.lat&&p.lng&&nx.lat&&nx.lng){
+        const km=haversine(p.lat,p.lng,nx.lat,nx.lng);
+        const{d,t,icon,note}=fmtDist(km,p.lat,p.lng,nx.lat,nx.lng);
+        distHtml=`<div class="pi-dist">${icon} <strong>${d}</strong> · ${t} <span style="color:#ccc;font-size:.7rem">${note}</span></div>`;
+      }
+    }
+    const item=document.createElement('div');
+    item.className='place-item'+(pi===activePi?' active':'');
+    item.id=`pi-${pi}`;
+    item.draggable=true;
+    item.dataset.pi=pi;
+    item.innerHTML=`<div class="drag-handle" title="拖拽调整顺序">⠿</div><div class="pi-num" style="background:${day.color}">${num}</div>${imgCell}<div class="pi-body"><div class="pi-name">${p.name}</div
+><span class="pi-tag" style="background:${TYPE_COLOR[p.type]||'#999'}">${p.type}</span>${p.note?`<div class="pi-note">${p.note}</div>`:''}${distHtml}</div><div class="pi-actions"><button class="btn-sm e" onclick="openEdit(${activeDi},${pi},event)">✏️</button><button class="btn-sm" onclick="confirmDel(${activeDi},${pi},event)">✕</button></div>`;
+    item.onclick=e=>{if(e.target.closest('.pi-actions')||e.target.closest('.pi-imgs')||e.target.closest('.drag-handle'))return;selectPlace(pi,false);if(p.lat&&p.lng)map.flyTo([p.lat,p.lng],15,{duration:.8});};
+    // drag events
+    item.addEventListener('dragstart',e=>{
+      dragSrcPi=parseInt(item.dataset.pi);
+      item.classList.add('dragging');
+      e.dataTransfer.effectAllowed='move';
+    });
+    item.addEventListener('dragend',()=>{
+      item.classList.remove('dragging');
+      document.querySelectorAll('.place-item').forEach(el=>el.classList.remove('drag-over'));
+    });
+    item.addEventListener('dragover',e=>{
+      e.preventDefault();e.dataTransfer.dropEffect='move';
+      document.querySelectorAll('.place-item').forEach(el=>el.classList.remove('drag-over'));
+      item.classList.add('drag-over');
+    });
+    item.addEventListener('drop',e=>{
+      e.preventDefault();
+      const tgtPi=parseInt(item.dataset.pi);
+      if(dragSrcPi===tgtPi)return;
+      const arr=DAYS[activeDi].places;
+      const movedName=arr[dragSrcPi].name;
+      trackChange('↕️', `「${movedName}」从第${dragSrcPi+1}位移到第${tgtPi+1}位（${DAYS[activeDi].date}）`);
+      const [moved]=arr.splice(dragSrcPi,1);
+      arr.splice(tgtPi,0,moved);
+      activePi=tgtPi;
+      renderList();renderMap();
+    });
+    c.appendChild(item);num++;
+  });
+}
+
+function onSearch(v){
+  searchText=v.trim();
+  if(!searchText){renderList();return;}
+  const c=document.getElementById('place-list');c.innerHTML='';
+  DAYS.forEach((day,di)=>{
+    const ms=day.places.filter(p=>p.name.toLowerCase().includes(searchText.toLowerCase())||(p.note&&p.note.toLowerCase().includes(searchText.toLowerCase())));
+    if(!ms.length)return;
+    const h=document.createElement('div');
+    h.style=`padding:6px 12px;font-size:.74rem;font-weight:700;color:${day.color};background:#fafafa;border-bottom:1px solid #eee`;
+    h.textContent=`${day.date} ${day.wd} · ${day.theme}`;
+    c.appendChild(h);
+    ms.forEach(p=>{
+      const pi=day.places.indexOf(p);
+      const it=document.createElement('div');
+      it.className='place-item';it.style='padding-left:18px';
+      it.innerHTML=`<div class="pi-num" style="background:${day.color}">${pi+1}</div><div class="pi-body"><div class="pi-name">${p.name}</div>${p.note?`<div class="pi-note">${p.note}</div>`:''}</div>`;
+      it.onclick=()=>{searchText='';document.getElementById('search').value='';selectDay(di);setTimeout(()=>selectPlace(pi),150);};
+      c.appendChild(it);
+    });
+  });
+}
+
+// ---- image management (收口在编辑弹窗) ----
+function renderImgMgr(){
+  if(editDi===null||editPi===null) return;
+  const p=DAYS[editDi].places[editPi];
+  const imgs=p.imgs||[];
+  const list=document.getElementById('img-mgr-list');
+  list.innerHTML=imgs.map((s,i)=>`
+    <div class="img-mgr-item">
+      <img class="img-mgr-thumb" src="${imgUrl(s)}" onerror="this.src=''" title="${i===0?'封面图':''}">
+      <button class="img-mgr-del" onclick="delEditImg(${i})" title="删除">✕</button>
+    </div>`).join('');
+}
+function delEditImg(i){
+  if(!confirm('确定删除这张图片？'))return;
+  const pName=DAYS[editDi].places[editPi].name;
+  trackChange('🖼️', `「${pName}」删除了1张图片`);
+  DAYS[editDi].places[editPi].imgs.splice(i,1);
+  renderImgMgr();
+}
+function triggerImgFile(){document.getElementById('img-file-input').click();}
+function addImgsFromFile(e){
+  const pName=DAYS[editDi].places[editPi].name;
+  const cnt=e.target.files.length;
+  Array.from(e.target.files).forEach(f=>{
+    const url=URL.createObjectURL(f);
+    if(!DAYS[editDi].places[editPi].imgs) DAYS[editDi].places[editPi].imgs=[];
+    DAYS[editDi].places[editPi].imgs.push(url);
+  });
+  if(cnt>0) trackChange('🖼️', `「${pName}」添加了${cnt}张图片`);
+  e.target.value='';
+  renderImgMgr();
+}
+function triggerImgPaste(){
+  navigator.clipboard.read().then(items=>{
+    for(const it of items){const t=it.types.find(x=>x.startsWith('image/'));if(t){it.getType(t).then(b=>{
+      const url=URL.createObjectURL(b);
+      if(!DAYS[editDi].places[editPi].imgs) DAYS[editDi].places[editPi].imgs=[];
+      DAYS[editDi].places[editPi].imgs.push(url);
+      renderImgMgr();
+    });return;}}
+    alert('剪贴板中没有图片');
+  }).catch(()=>alert('请先复制图片，再点击"粘贴图片"'));
+}
+// 全局粘贴：弹窗打开时粘贴自动追加
+document.addEventListener('paste',e=>{
+  if(!document.getElementById('edit-mo').classList.contains('show')) return;
+  const items=e.clipboardData?.items;if(!items)return;
+  for(const it of items){if(it.type.startsWith('image/')){
+    const b=it.getAsFile();const url=URL.createObjectURL(b);
+    if(editDi!==null&&editPi!==null){
+      if(!DAYS[editDi].places[editPi].imgs) DAYS[editDi].places[editPi].imgs=[];
+      DAYS[editDi].places[editPi].imgs.push(url);
+      renderImgMgr();
+    }
+    break;
+  }}
+});
+
+// ---- gallery ----
+function openGal(di,pi,idx){
+  galDi=di;galPi=pi;galIdx=idx;
+  renderGal();
+  document.getElementById('gal-mo').classList.add('show');
+}
+function renderGal(){
+  const p=DAYS[galDi].places[galPi];
+  const imgs=p.imgs||[];
+  if(!imgs.length){closeGal();return;}
+  if(galIdx>=imgs.length)galIdx=imgs.length-1;
+  document.getElementById('gal-img').src=imgUrl(imgs[galIdx]);
+  document.getElementById('gal-name').textContent=p.name;
+  document.getElementById('gal-count').textContent=imgs.length>1?`${galIdx+1} / ${imgs.length}`:'';
+  document.getElementById('gal-prev').style.display=imgs.length>1?'':'none';
+  document.getElementById('gal-next').style.display=imgs.length>1?'':'none';
+  // toolbar
+  const tb=document.getElementById('gal-toolbar');
+  tb.innerHTML=`
+    <button class="gal-tool-btn" onclick="document.getElementById('gal-file').click()">➕ 添加图片</button>
+    <button class="gal-tool-btn danger" onclick="delGalImg()">🗑️ 删除此图</button>
+    <input id="gal-file" type="file" accept="image/*" style="display:none" onchange="addImgFromFile(event)">
+  `;
+}
+function galMove(dir){
+  const imgs=DAYS[galDi].places[galPi].imgs||[];
+  galIdx=(galIdx+dir+imgs.length)%imgs.length;
+  renderGal();
+}
+function delGalImg(){
+  const p=DAYS[galDi].places[galPi];
+  if(!p.imgs||!p.imgs.length)return;
+  if(!confirm(`删除第 ${galIdx+1} 张图片？`))return;
+  p.imgs.splice(galIdx,1);
+  if(galIdx>=p.imgs.length)galIdx=Math.max(0,p.imgs.length-1);
+  if(!p.imgs.length){closeGal();renderList();renderMap();return;}
+  renderGal();renderList();renderMap();
+}
+function addImgFromFile(e){
+  const f=e.target.files[0];if(!f)return;
+  const url=URL.createObjectURL(f);
+  addImg(galDi,galPi,url);
+  galIdx=DAYS[galDi].places[galPi].imgs.length-1;
+  renderGal();
+}
+function handleGalClick(e){if(e.target===document.getElementById('gal-mo'))closeGal();}
+function closeGal(){document.getElementById('gal-mo').classList.remove('show');}
+
+// ---- 地名搜索 (Nominatim) ----
+let searchTimer=null, pendingLat=null, pendingLng=null;
+function onNameInput(val){
+  clearTimeout(searchTimer);
+  document.getElementById('f-name-results').style.display='none';
+  if(val.length<2) return;
+  searchTimer=setTimeout(()=>geocodeSearch(val),600);
+}
+async function geocodeSearch(q){
+  try{
+    const r=await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=5&accept-language=zh,en`);
+    const data=await r.json();
+    const box=document.getElementById('f-name-results');
+    if(!data.length){box.style.display='none';return;}
+    box.innerHTML=data.map((d,i)=>`
+      <div class="search-result-item" onclick="pickLocation(${d.lat},${d.lon},'${d.display_name.replace(/'/g,"\\'")}')">
+        <div class="sr-name">${d.name||d.display_name.split(',')[0]}</div>
+        <div class="sr-detail">${d.display_name}</div>
+      </div>`).join('');
+    box.style.display='block';
+  }catch(e){console.warn('geocode fail',e);}
+}
+function pickLocation(lat,lng,display){
+  pendingLat=parseFloat(lat);pendingLng=parseFloat(lng);
+  document.getElementById('f-lat').value=pendingLat.toFixed(6);
+  document.getElementById('f-lng').value=pendingLng.toFixed(6);
+  document.getElementById('f-name-results').style.display='none';
+  const hint=document.getElementById('f-loc-hint');
+  hint.textContent=`✅ 位置已确认：${display.substring(0,60)}`;
+  hint.style.display='block';
+}
+function toggleLatLng(){
+  const row=document.getElementById('latlng-row');
+  const arrow=event.target;
+  const show=row.style.display==='none';
+  row.style.display=show?'':'none';
+  arrow.textContent=(show?'▼ ':'▶ ')+'手动填写坐标（高级）';
+}
+
+// ---- edit modal ----
+function openAdd(){
+  editDi=activeDi;editPi=null;pendingLat=null;pendingLng=null;
+  document.getElementById('mo-title').textContent=`新增地点 · ${DAYS[activeDi].date} ${DAYS[activeDi].theme}`;
+  document.getElementById('f-name').value='';
+  document.getElementById('f-lat').value='';
+  document.getElementById('f-lng').value='';
+  document.getElementById('f-note').value='';
+  document.getElementById('f-type').value='游玩';
+  document.getElementById('f-name-results').style.display='none';
+  document.getElementById('f-loc-hint').style.display='none';
+  document.getElementById('btn-del').style.display='none';
+  document.getElementById('img-mgr-list').innerHTML='';
+  fillDaySel(activeDi);
+  document.getElementById('edit-mo').classList.add('show');
+}
+function openEdit(di,pi,e){
+  if(e)e.stopPropagation();
+  editDi=di;editPi=pi;pendingLat=null;pendingLng=null;
+  const p=DAYS[di].places[pi];
+  document.getElementById('mo-title').textContent='编辑地点';
+  document.getElementById('f-name').value=p.name;
+  document.getElementById('f-type').value=p.type;
+  document.getElementById('f-lat').value=p.lat||'';
+  document.getElementById('f-lng').value=p.lng||'';
+  document.getElementById('f-note').value=p.note||'';
+  document.getElementById('f-name-results').style.display='none';
+  const hint=document.getElementById('f-loc-hint');
+  if(p.lat&&p.lng){hint.textContent=`📍 当前坐标：${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}`;hint.style.display='block';}
+  else hint.style.display='none';
+  document.getElementById('btn-del').style.display='block';
+  fillDaySel(di);
+  renderImgMgr();
+  document.getElementById('edit-mo').classList.add('show');
+}
+function fillDaySel(s){
+  document.getElementById('f-day').innerHTML=DAYS.map((d,i)=>`<option value="${i}" ${i===s?'selected':''}>${d.date} ${d.wd} ${d.theme}</option>`).join('');
+}
+function closeMo(){document.getElementById('edit-mo').classList.remove('show');}
+function doSave(){
+  const name=document.getElementById('f-name').value.trim();
+  if(!name){alert('名称不能为空');return;}
+  const di=parseInt(document.getElementById('f-day').value);
+  const lat=pendingLat||parseFloat(document.getElementById('f-lat').value)||0;
+  const lng=pendingLng||parseFloat(document.getElementById('f-lng').value)||0;
+  const place={name,type:document.getElementById('f-type').value,lat,lng,note:document.getElementById('f-note').value.trim(),imgs:[]};
+  if(editPi!==null){
+    const oldPlace = DAYS[editDi].places[editPi];
+    place.imgs=oldPlace.imgs||[];
+    if(editDi!==di){
+      trackChange('↗️', `「${name}」从 ${DAYS[editDi].date} 移到 ${DAYS[di].date}`);
+      DAYS[editDi].places.splice(editPi,1);DAYS[di].places.push(place);
+    } else {
+      const changes=[];
+      if(oldPlace.name!==name) changes.push(`名称改为「${name}」`);
+      if(oldPlace.type!==place.type) changes.push(`类型改为${place.type}`);
+      if((oldPlace.note||'')!==(place.note||'')) changes.push('备注已更新');
+      trackChange('✏️', `编辑了「${name}」${changes.length?'（'+changes.join('、')+'）':''}`);
+      DAYS[di].places[editPi]=place;
+    }
+  } else {
+    trackChange('➕', `新增地点「${name}」（${DAYS[di].date} 第${DAYS[di].places.length+1}个）`);
+    DAYS[di].places.push(place);
+  }
+  closeMo();renderList();renderMap();
+}
+function confirmDel(di,pi,e){
+  if(e)e.stopPropagation();
+  const p=DAYS[di].places[pi];
+  if(confirm(`删除"${p.name}"？`)){
+    trackChange('🗑️', `删除了「${p.name}」（${DAYS[di].date} 第${pi+1}个）`);
+    DAYS[di].places.splice(pi,1);if(activePi>=DAYS[di].places.length)activePi=-1;renderList();renderMap();
+  }
+}
+function doDelete(){
+  if(editPi===null)return;
+  const p=DAYS[editDi].places[editPi];
+  if(confirm(`删除"${p.name}"？`)){
+    trackChange('🗑️', `删除了「${p.name}」（${DAYS[editDi].date} 第${editPi+1}个）`);
+    DAYS[editDi].places.splice(editPi,1);closeMo();renderList();renderMap();
+  }
+}
+document.getElementById('edit-mo').addEventListener('click',function(e){if(e.target===this)closeMo();});
+
+// 根据 zoom 控制距离标签显示：zoom≥13 显示，否则隐藏
+function updateDistVisibility(){
+  const z=map.getZoom();
+  distLabels.forEach(lbl=>{
+    const el=lbl.getElement();
+    if(el) el.style.display=z>=12?'':'none';
+  });
+}
+map.on('zoomend', updateDistVisibility);
+
+// ---- 操作追踪 ----
+let pendingChanges = [];
+function trackChange(icon, text){
+  const now = new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  pendingChanges.push({ icon, text, time: now });
+}
+
+// ---- 云端协作 ----
+const BIN_ID = '69ca2f12aaba882197a7e7d7';
+const HIST_BIN_ID = '69ca61ba856a682189e0bf27';
+const API_KEY = '$2a$10$PC52cknDxw9j1U154fpGu.iTfpAhh2YfVkEd2OWr9q94jh28aQDCq';
+const API_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
+const HIST_URL = `https://api.jsonbin.io/v3/b/${HIST_BIN_ID}`;
+let cloudVersion = null;
+
+function setSyncStatus(text, color){
+  const el = document.getElementById('sync-status');
+  if(el){ el.textContent = text; el.style.color = color||'rgba(255,255,255,.85)'; }
+}
+
+async function loadFromCloud(){
+  setSyncStatus('⏳ 加载中…');
+  try{
+    const r = await fetch(API_URL+'/latest', {
+      headers:{'X-Master-Key': API_KEY},
+      signal: AbortSignal.timeout(8000)
+    });
+    const d = await r.json();
+    const rec = d.record;
+    if(rec && rec.days && rec.days.length){
+      // 合并云端数据到本地 DAYS（覆盖）
+      rec.days.forEach((cd,i)=>{ if(DAYS[i]) DAYS[i].places = cd.places||DAYS[i].places; });
+      cloudVersion = rec.version||1;
+      const t = rec.lastSaved ? new Date(rec.lastSaved).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}) : '';
+      const who = rec.lastEditor||'';
+      setSyncStatus(`✅ 已同步${who?' · '+who:''} ${t}`);
+      renderList(); renderMap();
+    } else {
+      setSyncStatus('✅ 本地数据');
+    }
+  }catch(e){
+    setSyncStatus('⚠️ 离线模式', '#ffd54f');
+    console.warn('cloud load fail', e);
+  }
+}
+
+async function saveToCloud(){
+  const btn = document.getElementById('btn-save-cloud');
+  btn.textContent = '☁️ 保存中…'; btn.disabled = true;
+  setSyncStatus('⏳ 保存中…');
+  try{
+    // 先检查云端版本
+    const check = await fetch(API_URL+'/latest', {headers:{'X-Master-Key':API_KEY},signal:AbortSignal.timeout(6000)});
+    const cd = await check.json();
+    const remoteVer = cd.record?.version||1;
+    const remoteTime = cd.record?.lastSaved ? new Date(cd.record.lastSaved).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}) : '';
+    const remoteWho = cd.record?.lastEditor||'';
+
+    if(cloudVersion && remoteVer > cloudVersion){
+      // 云端有更新，提示用户
+      const ok = confirm(`⚠️ 云端有更新（${remoteTime}${remoteWho?' by '+remoteWho:''}）\n\n点击「确定」用我的版本覆盖\n点击「取消」先刷新看最新版本`);
+      if(!ok){ btn.textContent='☁️ 保存到云端'; btn.disabled=false; setSyncStatus('✅ 已取消'); return; }
+    }
+
+    const changesSnapshot = [...pendingChanges];
+    const name = prompt('你的名字（方便同伴知道是谁改的）：', '');
+    const newVer = (remoteVer||1) + 1;
+    const now = new Date().toISOString();
+    const payload = {
+      version: newVer,
+      lastEditor: name||'匿名',
+      lastSaved: now,
+      days: DAYS
+    };
+    const r = await fetch(API_URL, {
+      method:'PUT',
+      headers:{'Content-Type':'application/json','X-Master-Key':API_KEY},
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10000)
+    });
+    await r.json();
+    cloudVersion = newVer;
+
+    // 追加历史快照
+    try{
+      const hRes = await fetch(HIST_URL+'/latest',{headers:{'X-Master-Key':API_KEY},signal:AbortSignal.timeout(6000)});
+      const hData = await hRes.json();
+      const history = hData.record?.history || [];
+      // 计算本次变更摘要
+      const totalPlaces = DAYS.reduce((s,d)=>s+d.places.length,0);
+      history.unshift({
+        version: newVer,
+        editor: name||'匿名',
+        savedAt: now,
+        summary: `共 ${DAYS.length} 天 · ${totalPlaces} 个地点`,
+        changes: changesSnapshot,
+        snapshot: DAYS
+      });
+      // 最多保留 20 条
+      if(history.length > 20) history.splice(20);
+      await fetch(HIST_URL,{
+        method:'PUT',
+        headers:{'Content-Type':'application/json','X-Master-Key':API_KEY},
+        body: JSON.stringify({history}),
+        signal: AbortSignal.timeout(10000)
+      });
+    }catch(e){ console.warn('history save fail', e); }
+
+    pendingChanges = [];
+    const t = new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
+    setSyncStatus(`✅ 已保存 · ${name||'匿名'} ${t}`);
+    btn.textContent = '☁️ 保存到云端';
+    btn.disabled = false;
+  }catch(e){
+    setSyncStatus('❌ 保存失败，请重试', '#ff8a80');
+    btn.textContent = '☁️ 保存到云端'; btn.disabled = false;
+    console.warn('cloud save fail', e);
+  }
+}
+
+// ---- 历史记录 ----
+async function openHistory(){
+  document.getElementById('hist-mo').classList.add('show');
+  const list = document.getElementById('hist-list');
+  list.innerHTML = '<div style="padding:20px;text-align:center;color:#aaa;font-size:.84rem">⏳ 加载历史记录…</div>';
+  try{
+    const r = await fetch(HIST_URL+'/latest',{headers:{'X-Master-Key':API_KEY},signal:AbortSignal.timeout(8000)});
+    const d = await r.json();
+    const history = d.record?.history || [];
+    if(!history.length){
+      list.innerHTML='<div style="padding:20px;text-align:center;color:#aaa;font-size:.84rem">暂无历史记录，保存一次后会出现在这里</div>';
+      return;
+    }
+    list.innerHTML = history.map((h,i)=>{
+      const t = new Date(h.savedAt).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+      const isCurrent = h.version === cloudVersion;
+      const changes = h.changes||[];
+      const changeLog = changes.length ? `
+        <div style="margin-top:6px">
+          <button onclick="toggleChanges(this)" style="background:none;border:none;color:#2d7a52;cursor:pointer;font-size:12px;padding:0;font-weight:600">▶ ${changes.length} 条操作记录</button>
+          <div class="change-list" style="display:none;margin-top:6px;padding:8px;background:#f6fdf8;border-radius:6px;border-left:2px solid #2d7a52">
+            ${changes.map(c=>`<div style="font-size:12px;color:#444;padding:2px 0;line-height:1.5">${c.icon} ${c.text}<span style="color:#bbb;margin-left:6px">${c.time||''}</span></div>`).join('')}
+          </div>
+        </div>` : `<div style="margin-top:4px;font-size:12px;color:#bbb">无操作记录</div>`;
+      return `<div class="hist-item" style="flex-direction:column;align-items:stretch;gap:8px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="width:28px;height:28px;border-radius:50%;background:${isCurrent?'#2d7a52':'#e0e0e0'};color:${isCurrent?'#fff':'#888'};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0">v${h.version}</div>
+          <div class="hist-meta">
+            <div class="hist-who">✏️ ${h.editor}</div>
+            <div class="hist-time">🕐 ${t}</div>
+            <div class="hist-summary">${h.summary||''}</div>
+          </div>
+          ${isCurrent
+            ? '<span class="hist-current">当前版本</span>'
+            : `<button class="hist-restore" onclick="restoreVersion(${i})">还原</button>`
+          }
+        </div>
+        ${changeLog}
+      </div>`;
+    }).join('');
+    // 存到全局给还原用
+    window._histData = history;
+  }catch(e){
+    list.innerHTML='<div style="padding:20px;text-align:center;color:#e53935;font-size:.84rem">加载失败，请检查网络</div>';
+  }
+}
+
+function closeHist(){ document.getElementById('hist-mo').classList.remove('show'); }
+function toggleChanges(btn){
+  const list = btn.nextElementSibling;
+  const open = list.style.display==='block';
+  list.style.display = open?'none':'block';
+  btn.textContent = (open?'▶':'▼') + btn.textContent.slice(1);
+}
+document.getElementById('hist-mo').addEventListener('click',function(e){if(e.target===this)closeHist();});
+
+async function restoreVersion(idx){
+  const h = window._histData[idx];
+  if(!h) return;
+  if(!confirm(`确定还原到 v${h.version}（${h.editor} 保存的版本）？\n当前未保存的修改会丢失。`)) return;
+
+  // 把快照数据加载到本地
+  h.snapshot.forEach((cd,i)=>{ if(DAYS[i]) DAYS[i].places = cd.places; });
+  closeHist();
+  activePi = -1;
+  renderList(); renderMap();
+
+  // 同时推送到主 Bin
+  const newVer = (cloudVersion||1) + 1;
+  const payload = {version:newVer, lastEditor:`还原自v${h.version}`, lastSaved:new Date().toISOString(), days:DAYS};
+  await fetch(API_URL,{method:'PUT',headers:{'Content-Type':'application/json','X-Master-Key':API_KEY},body:JSON.stringify(payload)});
+  cloudVersion = newVer;
+  setSyncStatus(`✅ 已还原到 v${h.version}`);
+}
+
+// ---- init ----
+renderTabs();renderList();renderMap();
+// 启动时从云端拉取最新数据
+loadFromCloud();
+</script>
+</body>
+</html>
